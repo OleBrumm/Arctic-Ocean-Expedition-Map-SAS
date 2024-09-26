@@ -19,70 +19,109 @@ viewer.camera.setView({
     destination: Cesium.Cartesian3.fromDegrees(0.0, 90.0, 10000000),  // Start kamera på nordpolen
 });
 
-
-
 viewer.scene.globe.enableLighting = false;  // Fjerner tidsbasert belysning
 
 
 
-// Function to parse CSV file and plot points
-function plotPointsFromCSV(csvData) {
-    var dataSource = new Cesium.CustomDataSource("csvPoints");
-    var lines = csvData.split("\n");
 
-    lines.forEach(function(line) {
-        var coords = line.split(",");
-        var lat = parseFloat(coords[0]);
-        var lon = parseFloat(coords[1]);
+// Load data
+const dataUrl = 'static/data/cesium_data.json'; // JSON data file
 
-        if (!isNaN(lat) && !isNaN(lon)) {
-            dataSource.entities.add({
-                name: 'Station',
-                position: Cesium.Cartesian3.fromDegrees(lon, lat),
-                point: {
-                    pixelSize: 10,
-                    color: Cesium.Color.PINK,
-                },
-                description: `<p>Latitude: ${lat}</p><p>Longitude: ${lon}</p>` // her kan alt legges til i html
-            });
-        }
-        else {
-            console.log('NaN');
-        }
-    });
-
-    viewer.dataSources.add(dataSource);
-}
-
-// Load CSV file from data folder
-fetch('/static/data/points.csv')
-    .then(response => response.text())
-    .then(csvData => {
-        plotPointsFromCSV(csvData);
-    })
-    .catch(error => {
-        console.error('Error loading CSV file:', error);
-    });
-
-
-
-
-var selectedPoint = null;
-
-// Listen for selection changes
-viewer.selectedEntityChanged.addEventListener(function(entity) {
-    
-    if (selectedPoint && selectedPoint.point) {
-        // Reset color of previously selected entity
-        selectedPoint.point.color = Cesium.Color.PINK;
-    }
-
-    if (entity && entity.point) {
-        // Change color of selected entity
-        entity.point.color = Cesium.Color.RED;
-        selectedPoint = entity;
+loadData(dataUrl).then(data => {
+    if (data.length > 0) {
+        const cruisePaths = groupCruiseData(data);
+        const colors = assignColors(cruisePaths);
+        addPolylinesToViewer(viewer, cruisePaths, colors);
+        addPointsToViewer(viewer, cruisePaths, colors);
+    } else {
+        console.log('No data to display.');
     }
 });
+
+function loadData(url) {
+    return fetch(url)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .catch(e => {
+            console.error('Error fetching data: ', e);
+            return [];
+        });
+}
+
+function groupCruiseData(data) {
+    const cruisePaths = {};
+    data.forEach(item => {
+        const key = `${item.vessel}-${item.start_date}`;
+        if (!cruisePaths[key]) {
+            cruisePaths[key] = {
+                vessel: item.vessel,
+                date: item.start_date,
+                contact: item.contact_name,
+                positions: []
+            };
+        }
+        cruisePaths[key].positions.push({
+            lat: item.lat,
+            lon: item.lon,
+            description:`
+                <b>Position:</b> lat: ${item.lat.toFixed(2)}, lon: ${item.lon.toFixed(2)}<br>
+                <b>Cruise startdate:</b> ${item.start_date}<br>
+                <b>Contact:</b> ${item.contact_name}
+                `
+        });
+    });
+    return cruisePaths;
+}
+
+function assignColors(cruisePaths) {
+    const colors = {};
+    const uniqueKeys = Object.keys(cruisePaths);
+    uniqueKeys.forEach((key, index) => {
+        // Generate a unique color for each path
+        const hue = (index / uniqueKeys.length) * 360;
+        colors[key] = Cesium.Color.fromHsl(hue / 360, 1.0, 0.5);
+    });
+    return colors;
+}
+
+function addPointsToViewer(viewer, cruisePaths, colors) {
+    Object.keys(cruisePaths).forEach(key => {
+        const cruise = cruisePaths[key];
+        cruise.positions.forEach((pos, index) => {
+            viewer.entities.add({
+                id: `${key}-point-${index}`,
+                name: cruise.vessel,
+                position: Cesium.Cartesian3.fromDegrees(pos.lon, pos.lat),
+                point: {
+                    pixelSize: 10,
+                    color: colors[key]
+                },
+                description: pos.description
+            });
+        });
+    });
+}
+
+function addPolylinesToViewer(viewer, cruisePaths, colors) {
+    const polylineCollection = new Cesium.PolylineCollection();
+    Object.keys(cruisePaths).forEach(key => {
+        const cruise = cruisePaths[key];
+        const positions = cruise.positions.map(pos => Cesium.Cartesian3.fromDegrees(pos.lon, pos.lat));
+        polylineCollection.add({
+            positions: positions,
+            width: 5,
+            material: Cesium.Material.fromType('Color', { color: colors[key].withAlpha(0.5) })
+        });
+    });
+    viewer.scene.primitives.add(polylineCollection);
+}
+
+
+
 
 
 
