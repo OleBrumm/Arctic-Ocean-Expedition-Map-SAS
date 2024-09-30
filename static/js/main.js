@@ -56,6 +56,8 @@ function groupCruiseData(data) {
     const cruisePaths = {};
     data.forEach(item => {
         const key = `${item.vessel}-${item.start_date}`;
+        const imageUrl = item.image_url || `/static/images/${item.vessel}.png`; 
+
         if (!cruisePaths[key]) {
             cruisePaths[key] = {
                 vessel: item.vessel,
@@ -68,10 +70,12 @@ function groupCruiseData(data) {
             lat: item.lat,
             lon: item.lon,
             description:`
-                <b>Position:</b> lat: ${item.lat.toFixed(2)}, lon: ${item.lon.toFixed(2)}<br>
-                <b>Cruise startdate:</b> ${item.start_date}<br>
-                <b>Contact:</b> ${item.contact_name}
-                `
+            <div style="width: 200px; height: 200px;">
+            <b>Position:</b> lat: ${item.lat.toFixed(2)}, lon: ${item.lon.toFixed(2)}<br>
+            <b>Cruise start date:</b> ${item.start_date}<br>
+            <b>Contact:</b> ${item.contact_name}<br>
+            <img src="${imageUrl}" alt="Expedition Image" style="max-width: 200px; max-height: 200px;">
+        </div>`
         });
     });
     return cruisePaths;
