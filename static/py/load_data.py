@@ -102,7 +102,7 @@ def insert_vessels(con,vessel_id, vessel_name, IMO_number):
     """, [vessel_id, vessel_name, IMO_number])
 
 def load_all_stations(con,rel_path): # Load positional data of each cruise ...
-        # ... from rel_path/cruise_stations/*.csv into the table all_stations
+         # ... from rel_path/cruise_stations/*.csv into the table all_stations
     files = os.listdir(os.path.join(rel_path,'cruise_stations'))
     for file in files:
         with open(os.path.join(rel_path,'cruise_stations',file)) as csvfile:
@@ -138,14 +138,14 @@ def load_cruise_contacts(con,rel_path): #load info about contact persons from re
         rows = csv.reader(csvFile, delimiter=",")
         for row in rows:
             insert_cruise_contacts(con,row[0], row[1], row[2])
-
+    
 def load_vessels(con,rel_path): #load info about vessels from rel_path
     with open(os.path.join(rel_path,'vessels.csv')) as csvFile: 
         next(csvFile, None) # Skip over the header line
         rows = csv.reader(csvFile, delimiter=",")
         for row in rows:
             insert_vessels(con,row[0], row[1], row[2])
-
+           
 def load_tables(con,rel_path):  # relative paths from call dir to csv_files
     load_all_stations(con,rel_path) 
     load_contact_persons(con,rel_path)
