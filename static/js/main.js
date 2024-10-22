@@ -9,6 +9,16 @@ var viewer = new Cesium.Viewer('cesiumContainer', {
     
 });
 
+var style = document.createElement('style');
+style.innerHTML = `
+    .cesium-infoBox {
+        width: 350px !important;
+    }
+`;
+document.head.appendChild(style);
+
+
+
 var sentinelImagery = new Cesium.IonImageryProvider({ 
     assetId: 3954  // Sentinel-2 imagery kødder seg ikkje på polene
 });
@@ -23,19 +33,18 @@ viewer.scene.globe.enableLighting = false;  // Fjerner tidsbasert belysning
 
 
 
-
 // Load data
-const dataUrl = 'static/data/cesium_data.json'; // JSON data file
+const dataUrl = 'static/data/cesium_data_organized.json'; // JSON data file
+
 
 loadData(dataUrl).then(data => {
-    if (data.length > 0) {
-        const cruisePaths = groupCruiseData(data);
-        const colors = assignColors(cruisePaths);
-        addPolylinesToViewer(viewer, cruisePaths, colors);
-        addPointsToViewer(viewer, cruisePaths, colors);
+    
+    if (data) {        
+        addStuffToViewer(viewer, data);
     } else {
         console.log('No data to display.');
     }
+
 });
 
 function loadData(url) {
@@ -52,33 +61,57 @@ function loadData(url) {
         });
 }
 
-function groupCruiseData(data) {
-    const cruisePaths = {};
-    data.forEach(item => {
-        const key = `${item.vessel}-${item.start_date}`;
-        const imageUrl = item.image_url || `/static/images/${item.vessel}.png`; 
+function addStuffToViewer(viewer, vessels) {
+    const polylineCollection = new Cesium.PolylineCollection();
+    const colors = assignColors(vessels);
 
-        if (!cruisePaths[key]) {
-            cruisePaths[key] = {
-                vessel: item.vessel,
-                date: item.start_date,
-                contact: item.contact_name,
-                positions: []
-            };
-        }
-        cruisePaths[key].positions.push({
-            lat: item.lat,
-            lon: item.lon,
-            description:`
-            <div style="width: 200px; height: 200px;">
-            <b>Position:</b> lat: ${item.lat.toFixed(2)}, lon: ${item.lon.toFixed(2)}<br>
-            <b>Cruise start date:</b> ${item.start_date}<br>
-            <b>Contact:</b> ${item.contact_name}<br>
-            <img src="${imageUrl}" alt="Expedition Image" style="max-width: 200px; max-height: 200px;">
-        </div>`
+    Object.keys(vessels).forEach(vesselKey => {
+        const cruises = vessels[vesselKey];
+        Object.keys(cruises).forEach(cruiseKey => {
+            const cruise = cruises[cruiseKey];
+            addPointsToViewer(viewer, cruise.positions, colors[vesselKey], vesselKey, cruise.contact_person, cruiseKey);
+            addPolylineToCollection(polylineCollection, cruise.positions, colors[vesselKey]);
         });
     });
-    return cruisePaths;
+
+    viewer.scene.primitives.add(polylineCollection);
+}
+
+// add all points for one cruise
+function addPointsToViewer(viewer, positions, color, vesselname, contact_person, start_date) {
+
+    positions.forEach((position,i) => {
+        const imageUrl = `/static/images/${vesselname}.png`;  
+        viewer.entities.add({
+            name: `Vessel: ${vesselname} - Station nr ${i + 1}`,
+            position: Cesium.Cartesian3.fromDegrees(position[0], position[1]),
+            point: {
+                pixelSize: 15,
+                color: color
+            },
+            description: `
+            <div style="width: 200px; height: 200px; flex; flex-direction: column; align-items: center; text-align: center; width: 100%;">
+                <b>Position (lat, lon):</b> ${position[0].toFixed(2)}, ${position[1].toFixed(2)}<br>
+                <b>Trip start date:</b> ${start_date}<br>
+                <b>Contact:</b> ${contact_person}<br>
+                <img src="${imageUrl}" alt="Cruise Image" style="max-width: 200px; max-height: 200px; margin-top: 10px;">
+            </div>`
+        });
+    });
+    
+}
+
+function addPolylineToCollection(polylineCollection, positions, color) {
+    const cartesianPositions = positions.map(pos => Cesium.Cartesian3.fromDegrees(pos[0], pos[1]));
+    
+    // make color semitransparent
+    const semiTransparentColor = new Cesium.Color(color.red, color.green, color.blue, 0.5);
+    
+    polylineCollection.add({
+        positions: cartesianPositions,
+        width: 5,
+        material: Cesium.Material.fromType('Color', { color: semiTransparentColor })
+    });
 }
 
 function assignColors(cruisePaths) {
@@ -91,42 +124,3 @@ function assignColors(cruisePaths) {
     });
     return colors;
 }
-
-function addPointsToViewer(viewer, cruisePaths, colors) {
-    Object.keys(cruisePaths).forEach(key => {
-        const cruise = cruisePaths[key];
-        cruise.positions.forEach((pos, index) => {
-            viewer.entities.add({
-                id: `${key}-point-${index}`,
-                name: cruise.vessel,
-                position: Cesium.Cartesian3.fromDegrees(pos.lon, pos.lat),
-                point: {
-                    pixelSize: 10,
-                    color: colors[key]
-                },
-                description: pos.description
-            });
-        });
-    });
-}
-
-function addPolylinesToViewer(viewer, cruisePaths, colors) {
-    const polylineCollection = new Cesium.PolylineCollection();
-    Object.keys(cruisePaths).forEach(key => {
-        const cruise = cruisePaths[key];
-        const positions = cruise.positions.map(pos => Cesium.Cartesian3.fromDegrees(pos.lon, pos.lat));
-        polylineCollection.add({
-            positions: positions,
-            width: 5,
-            material: Cesium.Material.fromType('Color', { color: colors[key].withAlpha(0.5) })
-        });
-    });
-    viewer.scene.primitives.add(polylineCollection);
-}
-
-
-
-
-
-
-
