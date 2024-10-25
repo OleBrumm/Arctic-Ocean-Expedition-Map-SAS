@@ -1,4 +1,4 @@
-Cesium.Ion.defaultAccessToken = '';
+Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MjdlNWQyOC1hNDBlLTRjOWEtOWM3Yy1lM2MzM2U4NjFlYTAiLCJpZCI6MjQwMjA0LCJpYXQiOjE3MjU4OTMyNDN9.3YkZeW4R11qgiZ0gQk7GKt2-0uukvlIES_NNfTOeKZw';
 
 var viewer = new Cesium.Viewer('cesiumContainer', {
 
@@ -34,48 +34,76 @@ viewer.scene.globe.enableLighting = false;  // Fjerner tidsbasert belysning
 
 
 // Load data
-const dataUrl = 'static/data/cesium_data_organized.json'; // JSON data file
+const tracksUrl = 'static/data/ship_tracks.json'; 
+const organizedUrl = 'static/data/cesium_data_organized.json';
 
-
-loadData(dataUrl).then(data => {
-    
+loadData(tracksUrl).then(data => {
     if (data) {        
-        addStuffToViewer(viewer, data);
+        addTracksToViewer(viewer, data);
     } else {
         console.log('No data to display.');
     }
-
 });
 
-function loadData(url) {
-    return fetch(url)
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .catch(e => {
-            console.error('Error fetching data: ', e);
-            return [];
-        });
+loadData(organizedUrl).then(data => {
+    if (data) {        
+        addStationsToViewer(viewer, data);
+    } else {
+        console.log('No data to display.');
+    }
+});
+
+async function loadData(jsonFilePath) {
+    console.log("Attempting to load JSON from:", jsonFilePath);  // Log file path
+    try {
+        const response = await fetch(jsonFilePath);
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error("Error fetching data: ", error);
+        throw error;
+    }
 }
 
-function addStuffToViewer(viewer, vessels) {
+
+function addTracksToViewer(viewer, trackData) {
     const polylineCollection = new Cesium.PolylineCollection();
-    const colors = assignColors(vessels);
-
-    Object.keys(vessels).forEach(vesselKey => {
-        const cruises = vessels[vesselKey];
-        Object.keys(cruises).forEach(cruiseKey => {
-            const cruise = cruises[cruiseKey];
-            addPointsToViewer(viewer, cruise.positions, colors[vesselKey], vesselKey, cruise.contact_person, cruiseKey);
-            addPolylineToCollection(polylineCollection, cruise.positions, colors[vesselKey]);
-        });
+    const colors = assignColors(trackData);
+    Object.keys(trackData).forEach(vesselKey => {
+        const vesselData = trackData[vesselKey];
+        const positions = Object.keys(vesselData).map(timestamp => vesselData[timestamp][0]);
+        addPolylineToCollection(polylineCollection, positions, colors[vesselKey]);
     });
-
     viewer.scene.primitives.add(polylineCollection);
 }
+
+function addStationsToViewer(viewer, stationData) {
+    const colors = assignColors(stationData); 
+    Object.keys(stationData).forEach(vesselKey => {
+        const vesselData = stationData[vesselKey];
+        const color = colors[vesselKey];  
+        if (!vesselData) {
+            console.warn(`No data for vessel: ${vesselKey}`);
+            return;
+        }
+        Object.keys(vesselData).forEach(dateKey => {
+            const dateData = vesselData[dateKey];
+            const positions = dateData.positions;
+            const contact_person = dateData.contact_person;
+            if (positions && positions.length > 0) {
+                addPointsToViewer(viewer, positions, color, vesselKey, contact_person, dateKey);
+            } else {
+                console.warn(`No positions for date: ${dateKey} in vessel: ${vesselKey}`);
+            }
+        });
+    });
+}
+
+
 
 // add all points for one cruise
 function addPointsToViewer(viewer, positions, color, vesselname, contact_person, start_date) {
@@ -83,10 +111,10 @@ function addPointsToViewer(viewer, positions, color, vesselname, contact_person,
     positions.forEach((position,i) => {
         const imageUrl = `/static/images/${vesselname}.png`;  
         viewer.entities.add({
-            name: `Vessel: ${vesselname} - Station nr ${i + 1}`,
+            name: `Vessel: ${vesselname} - Point nr ${i + 1}`,
             position: Cesium.Cartesian3.fromDegrees(position[0], position[1]),
             point: {
-                pixelSize: 15,
+                pixelSize: 10,
                 color: color
             },
             description: `
