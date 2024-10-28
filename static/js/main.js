@@ -117,7 +117,7 @@ function addPointsToViewer(viewer, positions, color, vesselname, contact_person,
     positions.forEach((position,i) => {
         const imageUrl = `/static/images/${vesselname}.png`;  
         viewer.entities.add({
-            name: `Vessel: ${vesselname} - Point nr ${i + 1}`,
+            name: `${vesselname} | ${start_date}`,
             position: Cesium.Cartesian3.fromDegrees(position[0], position[1]),
             point: {
                 pixelSize: 10,
@@ -126,8 +126,9 @@ function addPointsToViewer(viewer, positions, color, vesselname, contact_person,
             description: `
             <div style="width: 200px; height: 200px; flex; flex-direction: column; align-items: center; text-align: center; width: 100%;">
                 <b>Position (lat, lon):</b> ${position[0].toFixed(2)}, ${position[1].toFixed(2)}<br>
-                <b>Trip start date:</b> ${start_date}<br>
                 <b>Contact:</b> ${contact_person}<br>
+                <b>Trip Start Date:</b> ${start_date}<br>
+                <b>Point nr:</b> ${i} <br>
                 <img src="${imageUrl}" alt="Cruise Image" style="max-width: 200px; max-height: 200px; margin-top: 10px;">
             </div>`
         });
