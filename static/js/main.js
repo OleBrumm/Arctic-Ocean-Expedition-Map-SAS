@@ -46,7 +46,6 @@ var selectedPoint = null;
 // Load data
 const dataUrl = 'static/data/cesium_data_organized.json'; // JSON data file
 
-
 // Load data from a URL
 loadData(dataUrl).then(data => {
   if (data) {
@@ -87,7 +86,7 @@ function addStuffToViewer(viewer, vessels) {
     const cruises = vessels[vesselKey];
     Object.keys(cruises).forEach(cruiseKey => {
       const cruise = cruises[cruiseKey];
-      addPointsToViewer(viewer, vesselKey, cruise, colors[vesselKey]);
+      addPointsToViewer(viewer, vesselKey, cruiseKey, cruise, colors[vesselKey]);
       addPolylineToCollection(polylineCollection, cruise.positions, colors[vesselKey]);
     });
   });
@@ -96,18 +95,22 @@ function addStuffToViewer(viewer, vessels) {
 }
 
 // Add points to the viewer, with a point for each position
-function addPointsToViewer(viewer, vessel, cruise, color) {
+function addPointsToViewer(viewer, vesselKey, cruiseKey, cruise, color) {
   cruise.positions.forEach(position => {
     viewer.entities.add({
-      name: `${vessel} - ${cruise.start_date}`,
+      name: `${vesselKey} - ${cruiseKey}`,
       position: Cesium.Cartesian3.fromDegrees(position[0], position[1]),
       point: {
         pixelSize: 10,
         color: color
-      }
+      },
+      description: `<p><strong>Vessel:</strong> ${vesselKey}</p>
+                  <p><strong>Start Date:</strong> ${cruiseKey}</p>
+                  <p><strong>Latitude:</strong> ${position[0]}</p>
+                  <p><strong>Longitude:</strong> ${position[1]}</p>`,
     });
-    let dataSource = new Cesium.CustomDataSource(`${vessel} - ${cruise}`);
-    addDataSouceToViewer(viewer, vessel, cruise, position, color, dataSource);
+    let dataSource = new Cesium.CustomDataSource(`${vesselKey} - ${cruise}`);
+    addDataSouceToViewer(viewer, vesselKey, cruise, position, color, dataSource);
   });
 }
 
@@ -120,10 +123,6 @@ function addDataSouceToViewer(viewer, vessel, cruise, position, color, dataSourc
       pixelSize: 10,
       color: color
     },
-    description: `<p><strong>Vessel:</strong> ${vessel}</p>
-                  <p><strong>Start Date:</strong> ${cruise}</p>
-                  <p><strong>Latitude:</strong> ${position[0]}</p>
-                  <p><strong>Longitude:</strong> ${position[1]}</p>`,
   });
   dataSource.show = true;
   viewer.dataSources.add(dataSource);
