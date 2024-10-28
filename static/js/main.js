@@ -23,6 +23,8 @@ var sentinelImagery = new Cesium.IonImageryProvider({
     assetId: 3954  // Sentinel-2 imagery kødder seg ikkje på polene
 });
 
+// Imagery provider for Sentinel-2 imagery
+var sentinelImagery = new Cesium.IonImageryProvider({ assetId: 3954 });
 viewer.imageryLayers.addImageryProvider(sentinelImagery);
 
 // Set initial camera view
