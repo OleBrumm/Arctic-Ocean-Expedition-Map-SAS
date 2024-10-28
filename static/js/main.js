@@ -62,7 +62,7 @@ const organizedUrl = 'static/data/cesium_data_organized.json';
 
 loadData(organizedUrl).then(data => {
     if (data) {        
-        addStuffToViewer(viewer, data);
+        initializeObjects(viewer, data);
     } else {
         console.log('No data to display.');
     }
@@ -83,6 +83,13 @@ async function loadData(jsonFilePath) {
         throw error;
     }
 }
+
+function initializeObjects(viewer, vessels) {
+    addStuffToViewer(viewer, vessels);
+    createTooltip();
+    createViewLegend(vessels);
+}
+
 
 function addStuffToViewer(viewer, vessels) {
     const polylineCollection = new Cesium.PolylineCollection();
