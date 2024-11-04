@@ -1,4 +1,4 @@
-Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MjdlNWQyOC1hNDBlLTRjOWEtOWM3Yy1lM2MzM2U4NjFlYTAiLCJpZCI6MjQwMjA0LCJpYXQiOjE3MjU4OTMyNDN9.3YkZeW4R11qgiZ0gQk7GKt2-0uukvlIES_NNfTOeKZw';
+Cesium.Ion.defaultAccessToken = 'API-Token';
 
 var viewer = new Cesium.Viewer('cesiumContainer', {
 
@@ -105,7 +105,6 @@ function addStuffToViewer(viewer, vessels) {
             addPolylineToCollection(polylineCollection, cruise.positions, colors[vesselKey]);
         });
         });
-    
         viewer.scene.primitives.add(polylineCollection);
     }
     
