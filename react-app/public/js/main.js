@@ -1,6 +1,5 @@
 (() => { // IIFE wrapper for å unngå en Uncaught sybtax error. Ikke sikker på hvorfor men det funker
-    
-    Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MjdlNWQyOC1hNDBlLTRjOWEtOWM3Yy1lM2MzM2U4NjFlYTAiLCJpZCI6MjQwMjA0LCJpYXQiOjE3MjU4OTMyNDN9.3YkZeW4R11qgiZ0gQk7GKt2-0uukvlIES_NNfTOeKZw';
+    Cesium.Ion.defaultAccessToken = 'API-token';
 
     var viewer = new Cesium.Viewer('cesiumContainer', {
 
@@ -46,12 +45,9 @@
         duration: 1.0,
         });
     
-        // Reset visibility and legend opacity
+        // Reset visibility
         viewer.dataSources.forEach(function (ds) {
         ds.show = true;
-        });
-        legendItemsArray.forEach(function (item) {
-        item.legendItem.style.opacity = '1.0';
         });
     
         commandInfo.cancel = true;
@@ -97,27 +93,40 @@
 
     function addStuffToViewer(viewer, vessels) {
         const polylineCollection = new Cesium.PolylineCollection();
-            const colors = assignColors(vessels);
+        const colors = assignColors(vessels);
         
-            Object.keys(vessels).forEach(vesselKey => {
+        Object.keys(vessels).forEach(vesselKey => {
             const cruises = vessels[vesselKey];
             Object.keys(cruises).forEach(cruiseKey => {
                 const cruise = cruises[cruiseKey];
-                addPointsToViewer(viewer, cruise.positions, colors[vesselKey], vesselKey, cruise.contact_person, cruiseKey);
-                addPolylineToCollection(polylineCollection, cruise.positions, colors[vesselKey]);
+                const color = colors[vesselKey];
+    
+                // Find or create the legend item entry
+                let legendEntry = legendItemsArray.find(item => item.vessel === vesselKey && item.cruise === cruiseKey);
+                if (!legendEntry) {
+                    legendEntry = { vessel: vesselKey, cruise: cruiseKey, entities: [] };
+                    legendItemsArray.push(legendEntry);
+                }
+    
+                // Add points and polyline, ensuring both are added to the same legendEntry
+                addPointsToViewer(viewer, cruise.positions, color, vesselKey, cruise.contact_person, cruiseKey, legendEntry);
+                addPolylineToCollection(polylineCollection, cruise.positions, color, legendEntry); 
             });
-            });
-            viewer.scene.primitives.add(polylineCollection);
-        }
+        });
         
+        viewer.scene.primitives.add(polylineCollection);
+    }
+    
+    
+
 
 
 
     // add all points for one cruise
-    function addPointsToViewer(viewer, positions, color, vesselname, contact_person, start_date) {
-        positions.forEach((position,i) => {
+    function addPointsToViewer(viewer, positions, color, vesselname, contact_person, start_date, legendEntry) {
+        positions.forEach((position, i) => {
             const imageUrl = `/static/images/${vesselname}.png`;  
-            viewer.entities.add({
+            const pointEntity = viewer.entities.add({
                 name: `${vesselname} | ${start_date}`,
                 position: Cesium.Cartesian3.fromDegrees(position[0], position[1]),
                 point: {
@@ -133,28 +142,33 @@
                     <img src="${imageUrl}" alt="Cruise Image" style="max-width: 200px; max-height: 200px; margin-top: 10px;">
                 </div>`
             });
+    
+            legendEntry.entities.push(pointEntity);
         });
-        
     }
+    
 
-    function addPolylineToCollection(polylineCollection, positions, color) {
+    function addPolylineToCollection(polylineCollection, positions, color, legendEntry) {
         const cartesianPositions = positions.map(pos => Cesium.Cartesian3.fromDegrees(pos[0], pos[1]));
         
-        // make color semitransparent
         const semiTransparentColor = new Cesium.Color(color.red, color.green, color.blue, 0.5);
         
-        polylineCollection.add({
+        const polyline = polylineCollection.add({
             positions: cartesianPositions,
             width: 5,
-            material: Cesium.Material.fromType('Color', { color: semiTransparentColor })
+            material: Cesium.Material.fromType('Color', { color: semiTransparentColor }),
+            show: true // show for toggling on/off
         });
+    
+        legendEntry.entities.push(polyline);
     }
+    
+    
 
     function assignColors(cruisePaths) {
         const colors = {};
         const uniqueKeys = Object.keys(cruisePaths);
         uniqueKeys.forEach((key, index) => {
-            // Generate a unique color for each path
             const hue = (index / uniqueKeys.length) * 360;
             colors[key] = Cesium.Color.fromHsl(hue / 360, 1.0, 0.5);
         });
@@ -164,10 +178,22 @@
     // Create a legend with a colored box for each path
     function createViewLegend(vessels) {
         const legendContainer = document.getElementById('legend');
-        legendContainer.innerHTML = '<h2>Expeditions</h2>';
+
+        // Add "Hide All" and "Show All" buttons
+        const hideAllButton = document.createElement('button');
+        hideAllButton.textContent = 'Hide All';
+        hideAllButton.addEventListener('click', () => toggleAllCruises(false));
+        hideAllButton.style.marginBottom = '10px';
+        legendContainer.appendChild(hideAllButton);
+
+        const showAllButton = document.createElement('button');
+        showAllButton.textContent = 'Show All';
+        showAllButton.addEventListener('click', () => toggleAllCruises(true));
+        legendContainer.appendChild(showAllButton);
+
         const colors = assignColors(vessels);
         
-            Object.keys(vessels).forEach(vesselKey => {
+        Object.keys(vessels).forEach(vesselKey => {
             const cruises = vessels[vesselKey];
             Object.keys(cruises).forEach(cruiseKey => {
                 const cruise = cruises[cruiseKey];
@@ -175,8 +201,19 @@
                 const legendItem = createLegendItem(vesselKey, cruiseKey, color);
                 legendContainer.appendChild(legendItem);
             });
-            });
-        }
+        });
+    }
+
+    function toggleAllCruises(show) {
+        legendItemsArray.forEach(item => {
+            item.entities.forEach(entity => entity.show = show);
+            if (item.legendItem) { 
+                item.legendItem.style.opacity = show ? '1.0' : '0.1';
+            }
+        });
+    }
+    
+
 
     // Create a legend item, with a colored box and the name of the vessel
     function createLegendItem(vessel, cruise, color) {
@@ -185,26 +222,43 @@
         legendItem.style.alignItems = 'center';
         legendItem.style.cursor = 'pointer';
         legendItem.style.marginBottom = '5px';
-
+    
         const colorBox = document.createElement('div');
         colorBox.style.width = '15px';
         colorBox.style.height = '15px';
         colorBox.style.backgroundColor = color.toCssColorString();
         colorBox.style.marginRight = '5px';
-
+        colorBox.style.marginLeft = '5px';
+        colorBox.style.borderRadius = '3px';
+        colorBox.style.border = '1px solid #000';
+    
         const cruiseName = document.createElement('span');
         cruiseName.textContent = `${vessel} - ${cruise}`;
-
+    
         legendItem.appendChild(colorBox);
         legendItem.appendChild(cruiseName);
-
-        // Toggle visibility on click
-        legendItem.addEventListener('click', function () {
-
+    
+        const legendEntry = legendItemsArray.find(item => item.vessel === vessel && item.cruise === cruise);
+    
+        // Toggle visibility on individual legend item click
+        legendItem.addEventListener('click', () => {
+            if (legendEntry) {
+                const isVisible = legendEntry.entities.some(entity => entity.show);
+                legendEntry.entities.forEach(entity => {
+                    entity.show = !isVisible;
+                });
+                legendItem.style.opacity = isVisible ? '0.1' : '1.0';
+            }
         });
 
+        if (legendEntry) {
+            legendEntry.legendItem = legendItem;
+        }
+    
         return legendItem;
     }
+    
+    
 
     // Tooltip for hover
     function createTooltip() {

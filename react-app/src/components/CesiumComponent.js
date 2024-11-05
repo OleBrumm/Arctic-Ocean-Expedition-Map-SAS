@@ -2,19 +2,53 @@ import React, { useEffect, useRef } from 'react';
 
 const CesiumComponent = () => {
     const cesiumContainerRef = useRef(null);
+    
 
     useEffect(() => {
-        const script = document.createElement('script');
-        script.src = "/js/main.js"; 
-        script.async = true;
-        document.body.appendChild(script);
+        console.log("CesiumComponent mounted");
+        if (!document.querySelector('script[src="/js/main.js"]')) {
+            const script = document.createElement('script');
+            script.src = "/js/main.js";
+            script.async = true;
+            document.body.appendChild(script);
 
-        return () => {
-            document.body.removeChild(script); 
-        };
+            return () => {
+                document.body.removeChild(script);
+            };
+        }
     }, []);
 
-    return <div id="cesiumContainer" ref={cesiumContainerRef} style={{ width: '100%', height: '100vh' }}></div>;
+    return (
+        <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            padding: '20px',
+            border: '2px solid #ccc',
+            borderRadius: '8px',
+            backgroundColor: '#f0f0f0',
+            width: '90%', 
+        }}>
+            <div
+                id="cesiumContainer"
+                ref={cesiumContainerRef}
+                style={{
+                    width: '100%',
+                    height: '80vh',
+                    border: '1px solid #999'
+                }}
+            ></div>
+            <div style={{
+                marginTop: '40px',
+                display: 'flex',
+                gap: '10px', 
+            }}>
+                <button style={{ padding: '10px 20px', borderRadius: '5px' }}>About Cesium</button>
+                <button style={{ padding: '10px 20px', borderRadius: '5px' }}>About SAS</button>
+                <button style={{ padding: '10px 20px', borderRadius: '5px' }}>INF219 Project in informatics</button>
+            </div>
+        </div>
+    );
 };
 
 export default CesiumComponent;

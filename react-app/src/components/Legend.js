@@ -1,5 +1,3 @@
-// src/components/Legend.js
-
 import React from 'react';
 
 const Legend = ({ vessels }) => {
@@ -9,7 +7,6 @@ const Legend = ({ vessels }) => {
             style={{
                 width: '260px',       
                 padding: '20px',
-                backgroundColor: '#f9f9f9',
                 border: '20px solid #ccc',
                 borderRadius: '8px',
             }}
