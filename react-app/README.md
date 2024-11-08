@@ -1,10 +1,42 @@
-# Getting Started with Create React App
+# Description
+
+This project is a website for the visualization of research trips with an interactive map of the Arctic Ocean. The project has been done in collaboration with Synaptic Arctic Survey (SAS). They have data from a number of research vessels that have made various trips around the North Pole. The purpose of this research is to investigate climate change in the Arctic Ocean. The project consists of a frontend (javascript React) and a python backend (dataprep.ipynb and extract_cruise.ipynb).
+
+# Setup
+
+Requirements: Python 3.x
+Necessary packages are installed by running:
+
+```bash
+pip install -r requirements.txt
+```
+
+# API Token
+
+At the top of main.js, you must enter a valid API token to be able to display the globe. Make sure you have an API key and replace 'API-Token' in main.js
+
+Line 1 in main.js:
+```javascript
+Cesium.Ion.defaultAccessToken = 'API-Token';
+``` 
+
+## Starting the website
+
+Navigate into the project directory with: 
+
+```bash
+cd react-app
+```
+
+Here you can run the script with:
+
+```bash
+npm start
+```
+
+# Additional information about React
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
-
-## Available Scripts
-
-In the project directory, you can run:
 
 ### `npm start`
 

@@ -45,11 +45,6 @@
         duration: 1.0,
         });
     
-        // Reset visibility
-        viewer.dataSources.forEach(function (ds) {
-        ds.show = true;
-        });
-    
         commandInfo.cancel = true;
     });
     
@@ -58,7 +53,7 @@
     var selectedPoint = null;
     
     // Load data
-    const organizedUrl = '/static/data.json';
+    const organizedUrl = '/static/data/data.json';
 
     loadData(organizedUrl).then(data => {
         if (data) {        
@@ -262,6 +257,7 @@
 
     // Tooltip for hover
     function createTooltip() {
+        const MARGIN_TOP_OFFSET = 100;
         var tooltip = document.createElement('div');
         tooltip.style.position = 'absolute';
         tooltip.style.display = 'none';
@@ -279,8 +275,8 @@
         if (Cesium.defined(pickedObject) && Cesium.defined(pickedObject.id) && pickedObject.id.point) {
             var entity = pickedObject.id;
             tooltip.style.display = 'block';
-            tooltip.style.left = movement.endPosition.x + 10 + 'px';
-            tooltip.style.top = movement.endPosition.y + 10 + 'px';
+            tooltip.style.left = movement.endPosition.x + 20 + 'px';
+            tooltip.style.top = movement.endPosition.y + MARGIN_TOP_OFFSET + 'px';
             tooltip.innerHTML = entity.name;
         } else {
             tooltip.style.display = 'none';
