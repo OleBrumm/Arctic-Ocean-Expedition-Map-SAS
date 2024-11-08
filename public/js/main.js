@@ -7,7 +7,7 @@
         timeline: false,
         sceneModePicker: false,
         baseLayerPicker: false, // mulgihet til å endre tiles
-        
+        fullscreenButton: false,
     });
 
     var style = document.createElement('style');
@@ -47,7 +47,7 @@
     
         commandInfo.cancel = true;
     });
-    
+
     // Variables to track legend items and selected point
     var legendItemsArray = [];
     var selectedPoint = null;
