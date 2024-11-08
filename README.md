@@ -22,13 +22,7 @@ Cesium.Ion.defaultAccessToken = 'API-Token';
 
 ## Starting the website
 
-Navigate into the project directory with: 
-
-```bash
-cd react-app
-```
-
-Here you can run the script with:
+You can run the website with:
 
 ```bash
 npm start
