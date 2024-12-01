@@ -1,5 +1,5 @@
 (() => { // IIFE wrapper for å unngå en Uncaught sybtax error. Ikke sikker på hvorfor men det funker
-    Cesium.Ion.defaultAccessToken = 'API-token';
+    Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MjdlNWQyOC1hNDBlLTRjOWEtOWM3Yy1lM2MzM2U4NjFlYTAiLCJpZCI6MjQwMjA0LCJpYXQiOjE3MjU4OTMyNDN9.3YkZeW4R11qgiZ0gQk7GKt2-0uukvlIES_NNfTOeKZw';
 
     var viewer = new Cesium.Viewer('cesiumContainer', {
 
@@ -54,6 +54,7 @@
     
     // Load data
     const organizedUrl = '/static/data/data.json';
+    const iceDataPath = 'static/data/ice_by_month';
 
     loadData(organizedUrl).then(data => {
         if (data) {        
@@ -87,6 +88,13 @@
 
 
     function addStuffToViewer(viewer, vessels) {
+
+        var month = 'sept'
+        loadData(`${iceDataPath}/${month}.json`).then(data => {
+            addIceRectangles(viewer, data);
+        });
+    
+        // add cruises
         const polylineCollection = new Cesium.PolylineCollection();
         const colors = assignColors(vessels);
         
@@ -111,10 +119,48 @@
         
         viewer.scene.primitives.add(polylineCollection);
     }
-    
-    
 
 
+    function addIceRectangles(viewer, datapoints) {
+        const rectangles = [];
+    
+        datapoints.forEach(point => {
+            var alpha = (point.val/100)*0.9; // Downscale to make translucent
+            var w = 5;
+            var h = 1;
+    
+            // Create rectangles
+            const rectangleInstance = new Cesium.GeometryInstance({
+                geometry: new Cesium.RectangleGeometry({
+                    rectangle: Cesium.Rectangle.fromDegrees(
+                        point.lon - w/2, point.lat - h/2,
+                        point.lon + w/2, point.lat + h/2
+                    ),
+                    vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT,
+                    height: 0, // ensure rectangle is not clamped to terrain
+                    extrudedHeight: 0
+                }),
+                attributes: {
+                    color: Cesium.ColorGeometryInstanceAttribute.fromColor(Cesium.Color.WHITE.withAlpha(alpha))
+                }
+            });
+    
+            rectangles.push(rectangleInstance);
+        });
+    
+        // make rectangles primitives (non-clickable)
+        const rectanglePrimitive = new Cesium.Primitive({
+            geometryInstances: rectangles,
+            appearance: new Cesium.PerInstanceColorAppearance({
+                translucent: true, 
+                closed: true
+            }),
+        });
+    
+        viewer.scene.primitives.add(rectanglePrimitive);
+    }
+    
+    
 
 
     // add all points for one cruise
