@@ -51,6 +51,9 @@
     // Variables to track legend items and selected point
     var legendItemsArray = [];
     var selectedPoint = null;
+
+    var iceMonth = 'sept';
+    var iceVisible = true;
     
     // Load data
     const organizedUrl = '/static/data/data.json';
@@ -89,10 +92,7 @@
 
     function addStuffToViewer(viewer, vessels) {
 
-        var month = 'sept'
-        loadData(`${iceDataPath}/${month}.json`).then(data => {
-            addIceRectangles(viewer, data);
-        });
+        addIce(viewer);
     
         // add cruises
         const polylineCollection = new Cesium.PolylineCollection();
@@ -116,12 +116,22 @@
                 addPolylineToCollection(polylineCollection, cruise.positions, color, legendEntry); 
             });
         });
+
+        polylineCollection.id = 'cruisePaths';
         
         viewer.scene.primitives.add(polylineCollection);
     }
 
 
-    function addIceRectangles(viewer, datapoints) {
+    function addIce(viewer) {
+        if (iceVisible) {
+            loadData(`${iceDataPath}/${iceMonth}.json`).then(data => {
+                drawIceRectangles(viewer, data);
+            });
+        }
+    }
+
+    function drawIceRectangles(viewer, datapoints) {
         const rectangles = [];
     
         datapoints.forEach(point => {
@@ -156,13 +166,18 @@
                 closed: true
             }),
         });
-    
+
+        rectanglePrimitive.id = 'ice';
         viewer.scene.primitives.add(rectanglePrimitive);
+    }
+
+    function toggleIceVisibility() {
+        iceVisible = !iceVisible;
+        collection = viewer.scene.primitives.get(2);
+        if (collection.id == 'ice') collection.show = iceVisible;
     }
     
     
-
-
     // add all points for one cruise
     function addPointsToViewer(viewer, positions, color, vesselname, contact_person, start_date, legendEntry) {
         positions.forEach((position, i) => {
@@ -216,9 +231,24 @@
         return colors;
     }
 
+
+    function createIceButton() {
+        const toggleIceButton = document.createElement('button');
+        toggleIceButton.textContent = iceVisible ? 'Hide Ice' : 'Show Ice';
+        toggleIceButton.addEventListener('click', () => {
+            toggleIceVisibility();
+            toggleIceButton.textContent = iceVisible ? 'Hide Ice' : 'Show Ice';
+        });
+        toggleIceButton.style.marginBottom = '10px';
+        return toggleIceButton;
+    }
+
     // Create a legend with a colored box for each path
     function createViewLegend(vessels) {
         const legendContainer = document.getElementById('legend');
+
+        // ice
+        legendContainer.appendChild(createIceButton());
 
         // Add "Hide All" and "Show All" buttons
         const hideAllButton = document.createElement('button');
