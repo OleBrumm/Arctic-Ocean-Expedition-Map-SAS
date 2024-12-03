@@ -1,5 +1,5 @@
 (() => { // IIFE wrapper for å unngå en Uncaught sybtax error. Ikke sikker på hvorfor men det funker
-    Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MjdlNWQyOC1hNDBlLTRjOWEtOWM3Yy1lM2MzM2U4NjFlYTAiLCJpZCI6MjQwMjA0LCJpYXQiOjE3MjU4OTMyNDN9.3YkZeW4R11qgiZ0gQk7GKt2-0uukvlIES_NNfTOeKZw';
+    Cesium.Ion.defaultAccessToken = 'API-token';
 
     var viewer = new Cesium.Viewer('cesiumContainer', {
 
@@ -54,6 +54,8 @@
 
     var iceMonth = 'sept';
     var iceVisible = true;
+    var pointsVisible = true;
+    let icePrimitive = null;
     
     // Load data
     const organizedUrl = '/static/data/data.json';
@@ -124,57 +126,142 @@
 
 
     function addIce(viewer) {
-        if (iceVisible) {
-            loadData(`${iceDataPath}/${iceMonth}.json`).then(data => {
-                drawIceRectangles(viewer, data);
-            });
-        }
+        loadData(`${iceDataPath}/${iceMonth}.json`).then(data => {
+            icePrimitive = drawIceRectangles(viewer, data); 
+        });
     }
+    
 
     function drawIceRectangles(viewer, datapoints) {
         const rectangles = [];
     
         datapoints.forEach(point => {
-            var alpha = (point.val/100)*0.9; // Downscale to make translucent
+            var alpha = (point.val / 100) * 0.9; // Downscale to make translucent
             var w = 5;
             var h = 1;
     
-            // Create rectangles
             const rectangleInstance = new Cesium.GeometryInstance({
                 geometry: new Cesium.RectangleGeometry({
                     rectangle: Cesium.Rectangle.fromDegrees(
-                        point.lon - w/2, point.lat - h/2,
-                        point.lon + w/2, point.lat + h/2
+                        point.lon - w / 2, point.lat - h / 2,
+                        point.lon + w / 2, point.lat + h / 2
                     ),
                     vertexFormat: Cesium.PerInstanceColorAppearance.VERTEX_FORMAT,
-                    height: 0, // ensure rectangle is not clamped to terrain
-                    extrudedHeight: 0
+                    height: 0,
+                    extrudedHeight: 0,
                 }),
                 attributes: {
-                    color: Cesium.ColorGeometryInstanceAttribute.fromColor(Cesium.Color.WHITE.withAlpha(alpha))
-                }
+                    color: Cesium.ColorGeometryInstanceAttribute.fromColor(Cesium.Color.WHITE.withAlpha(alpha)),
+                },
             });
     
             rectangles.push(rectangleInstance);
         });
     
-        // make rectangles primitives (non-clickable)
         const rectanglePrimitive = new Cesium.Primitive({
             geometryInstances: rectangles,
             appearance: new Cesium.PerInstanceColorAppearance({
-                translucent: true, 
-                closed: true
+                translucent: true,
+                closed: true,
             }),
         });
-
-        rectanglePrimitive.id = 'ice';
+    
+        rectanglePrimitive.id = 'ice'; 
         viewer.scene.primitives.add(rectanglePrimitive);
+    
+        return rectanglePrimitive;
     }
+    
+
+    function createIceSlider(viewer) {
+        const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sept', 'oct', 'nov', 'dec'];
+    
+        const sliderContainer = document.createElement('div');
+        sliderContainer.style.display = 'flex';
+        sliderContainer.style.flexDirection = 'column';
+        sliderContainer.style.alignItems = 'center';
+        sliderContainer.style.marginBottom = '10px';
+    
+        const sliderLabel = document.createElement('label');
+        sliderLabel.textContent = `Selected Month: ${capitalizeFirstLetter(iceMonth)}`;
+        sliderLabel.style.marginBottom = '5px';
+        sliderContainer.appendChild(sliderLabel);
+    
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = 0;
+        slider.max = 11;
+        slider.value = months.indexOf(iceMonth);
+        slider.style.width = '200px';
+
+        const debouncedRefreshIceData = debounce(() => refreshIceData(viewer), 200);
+    
+        slider.addEventListener('input', () => {
+            iceMonth = months[slider.value];
+            sliderLabel.textContent = `Selected Month: ${capitalizeFirstLetter(iceMonth)}`;
+            debouncedRefreshIceData();
+        });
+    
+        sliderContainer.appendChild(slider);
+        const legendContainer = document.getElementById('legend');
+        legendContainer.appendChild(sliderContainer);
+    }
+
+    // prevent the ice to be drawn on top of each other when the slider is moved fast
+    function debounce(func, delay) {
+        let timeoutId;
+        return (...args) => {
+            clearTimeout(timeoutId); 
+            timeoutId = setTimeout(() => {
+                func(...args); 
+            }, delay);
+        };
+    }
+    
+    
+    
+    // Refresh ice data
+    function refreshIceData(viewer) {
+        if (icePrimitive) {
+            viewer.scene.primitives.remove(icePrimitive);
+            icePrimitive = null; 
+        }
+    
+        if (iceVisible) {
+            addIce(viewer);
+        }
+    }
+    
+    
+    // Capitalize first letter of a string
+    function capitalizeFirstLetter(string) {
+        return string.charAt(0).toUpperCase() + string.slice(1);
+    }
+    
+    createIceSlider(viewer);
+    
 
     function toggleIceVisibility() {
         iceVisible = !iceVisible;
-        collection = viewer.scene.primitives.get(2);
-        if (collection.id == 'ice') collection.show = iceVisible;
+    
+        if (icePrimitive) {
+            icePrimitive.show = iceVisible; 
+        } else if (iceVisible) {
+            addIce(viewer);
+        }
+    }
+    
+
+    function togglePointsVisibility() {
+        pointsVisible = !pointsVisible; 
+        legendItemsArray.forEach(item => {
+            item.entities.forEach(entity => {
+                entity.show = pointsVisible;
+            });
+            if (item.legendItem) {
+                item.legendItem.style.opacity = pointsVisible ? '1.0' : '0.1';
+            }
+        });
     }
     
     
@@ -243,47 +330,102 @@
         return toggleIceButton;
     }
 
+    function createPointsButton() {
+        const togglePointsButton = document.createElement('button');
+        togglePointsButton.textContent = pointsVisible ? 'Hide all points' : 'Show all points';
+        togglePointsButton.addEventListener('click', () => {
+            togglePointsVisibility();
+            togglePointsButton.textContent = pointsVisible ? 'Hide all points' : 'Show all points';
+        });
+        togglePointsButton.style.marginBottom = '10px';
+        return togglePointsButton;
+    }
+
+    // converting colors to rgb
+    function colorToRgba(color) {
+        const red = Math.round(color.red * 255); 
+        const green = Math.round(color.green * 255);
+        const blue = Math.round(color.blue * 255);
+        const alpha = color.alpha; 
+        return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+    }
+
+    // mapping cruisekeys to month - year
+    function prettierDates(cruiseKey) {
+        const date = new Date(cruiseKey); 
+        const options = { year: 'numeric', month: 'long' };
+        return date.toLocaleDateString('en-US', options); 
+    }
+
     // Create a legend with a colored box for each path
     function createViewLegend(vessels) {
         const legendContainer = document.getElementById('legend');
-
+    
         // ice
         legendContainer.appendChild(createIceButton());
 
-        // Add "Hide All" and "Show All" buttons
-        const hideAllButton = document.createElement('button');
-        hideAllButton.textContent = 'Hide All';
-        hideAllButton.addEventListener('click', () => toggleAllCruises(false));
-        hideAllButton.style.marginBottom = '10px';
-        legendContainer.appendChild(hideAllButton);
-
-        const showAllButton = document.createElement('button');
-        showAllButton.textContent = 'Show All';
-        showAllButton.addEventListener('click', () => toggleAllCruises(true));
-        legendContainer.appendChild(showAllButton);
-
+        // points
+        legendContainer.appendChild(createPointsButton());
+    
         const colors = assignColors(vessels);
-        
+    
         Object.keys(vessels).forEach(vesselKey => {
             const cruises = vessels[vesselKey];
+    
+            // Create vessel container
+            const vesselContainer = document.createElement('div');
+            vesselContainer.style.marginBottom = '10px';
+    
+            // Create vessel header
+            const vesselHeader = document.createElement('div');
+            vesselHeader.style.cursor = 'pointer';
+            vesselHeader.style.fontWeight = 'bold';
+            vesselHeader.style.marginBottom = '5px';
+            vesselHeader.style.display = 'flex';
+            vesselHeader.style.alignItems = 'center';
+            vesselHeader.style.justifyContent = 'space-between';
+            vesselHeader.style.padding = '5px';
+    
+            // Add vessel name
+            const vesselName = document.createElement('span');
+            vesselName.textContent = vesselKey;
+    
+            // Add color box
+            const colorBox = document.createElement('div');
+            colorBox.style.width = '15px';
+            colorBox.style.height = '15px';
+            colorBox.style.backgroundColor = colorToRgba(colors[vesselKey]) || 'gray'; 
+            colorBox.style.marginLeft = '10px';
+            colorBox.style.border = '1px solid black';
+    
+            vesselHeader.appendChild(vesselName);
+            vesselHeader.appendChild(colorBox);
+    
+            vesselHeader.addEventListener('click', () => {
+                const cruiseList = vesselContainer.querySelector('.cruise-list');
+                cruiseList.style.display = cruiseList.style.display === 'none' ? 'block' : 'none';
+            });
+    
+            // cruise list
+            const cruiseList = document.createElement('div');
+            cruiseList.className = 'cruise-list';
+            cruiseList.style.display = 'none'; 
+            cruiseList.style.marginLeft = '10px';
+    
             Object.keys(cruises).forEach(cruiseKey => {
                 const cruise = cruises[cruiseKey];
                 const color = colors[vesselKey];
-                const legendItem = createLegendItem(vesselKey, cruiseKey, color);
-                legendContainer.appendChild(legendItem);
-            });
-        });
-    }
-
-    function toggleAllCruises(show) {
-        legendItemsArray.forEach(item => {
-            item.entities.forEach(entity => entity.show = show);
-            if (item.legendItem) { 
-                item.legendItem.style.opacity = show ? '1.0' : '0.1';
-            }
-        });
-    }
     
+                const cruiseItem = createLegendItem(vesselKey, cruiseKey, color);
+                cruiseList.appendChild(cruiseItem);
+            });
+
+            vesselContainer.appendChild(vesselHeader);
+            vesselContainer.appendChild(cruiseList);
+    
+            legendContainer.appendChild(vesselContainer);
+        });
+    }
 
 
     // Create a legend item, with a colored box and the name of the vessel
@@ -304,7 +446,7 @@
         colorBox.style.border = '1px solid #000';
     
         const cruiseName = document.createElement('span');
-        cruiseName.textContent = `${vessel} - ${cruise}`;
+        cruiseName.textContent = `${prettierDates(cruise)}`;
     
         legendItem.appendChild(colorBox);
         legendItem.appendChild(cruiseName);
