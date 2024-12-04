@@ -60,6 +60,13 @@ const styles = {
     transition: '.4s',
     borderRadius: '50%',
     transform: darkMode ? 'translateX(26px)' : 'none'
+  }),
+  darkModeText: darkMode => ({
+    fontSize: '16px',
+    color: darkMode ? 'white' : gray,
+    marginRight: '40px',
+    position: 'relative',
+    top: '-10px'
   })
 };
 
@@ -78,6 +85,7 @@ const HeaderComponent = ({ darkMode, setDarkMode }) => {
                 <button style={styles.button(darkMode)} onClick={openInf219ProjectPage}>INF219 Project in informatics</button>
             </div>
             <div style={styles.toggleSwitchContainer}>
+            <span style={styles.darkModeText(darkMode)}>{darkMode ? 'Dark Mode': 'Light Mode'}</span>
                 <label style={styles.toggleSwitch}>
                     <input type="checkbox" checked={darkMode} onChange={toggleTheme} style={{ display: 'none' }} />
                     <span style={styles.slider(darkMode)}>

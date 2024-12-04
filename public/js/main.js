@@ -112,7 +112,7 @@
                     legendEntry = { vessel: vesselKey, cruise: cruiseKey, entities: [] };
                     legendItemsArray.push(legendEntry);
                 }
-    
+
                 // Add points and polyline, ensuring both are added to the same legendEntry
                 addPointsToViewer(viewer, cruise.positions, color, vesselKey, cruise.contact_person, cruiseKey, legendEntry);
                 addPolylineToCollection(polylineCollection, cruise.positions, color, legendEntry); 
@@ -270,7 +270,7 @@
         positions.forEach((position, i) => {
             const imageUrl = `/static/images/${vesselname}.png`;  
             const pointEntity = viewer.entities.add({
-                name: `${vesselname} | ${start_date}`,
+                name: `${vesselname} | ${prettierDates(start_date)}`,
                 position: Cesium.Cartesian3.fromDegrees(position[0], position[1]),
                 point: {
                     pixelSize: 10,
@@ -318,6 +318,46 @@
         return colors;
     }
 
+    function createYearButtons() {
+        const years = ['All', '2020', '2021', '2022'];
+        const buttonContainer = document.createElement('div');
+        buttonContainer.style.display = 'flex';
+        buttonContainer.style.justifyContent = 'space-around';
+        buttonContainer.style.marginBottom = '10px';
+    
+        years.forEach(year => {
+            const button = document.createElement('button');
+            button.textContent = `Show ${year}`;
+            button.style.margin = '5px';
+    
+            button.addEventListener('click', () => {
+                toggleYearVisibility(year);
+            });
+    
+            buttonContainer.appendChild(button);
+        });
+    
+        const legendContainer = document.getElementById('legend');
+        legendContainer.appendChild(buttonContainer);
+    }
+    
+    function toggleYearVisibility(year) {
+        legendItemsArray.forEach(item => {
+            const cruiseYear = new Date(item.cruise).getFullYear().toString();
+            const show = year === 'All' || cruiseYear === year;
+    
+            item.entities.forEach(entity => {
+                entity.show = show;
+            });
+    
+            if (item.legendItem) {
+                item.legendItem.style.opacity = show ? '1.0' : '0.1';
+            }
+        });
+    }
+
+    createYearButtons(viewer);
+
 
     function createIceButton() {
         const toggleIceButton = document.createElement('button');
@@ -327,6 +367,8 @@
             toggleIceButton.textContent = iceVisible ? 'Hide Ice' : 'Show Ice';
         });
         toggleIceButton.style.marginBottom = '10px';
+        toggleIceButton.style.marginLeft = '60px';
+        toggleIceButton.style.margin = '5px';
         return toggleIceButton;
     }
 

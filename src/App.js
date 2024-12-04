@@ -5,7 +5,7 @@ import Legend from './components/Legend';
 
 function App() {
     const [vessels, setVessels] = useState([]);
-    const [darkMode, setDarkMode] = useState(true);
+    const [darkMode, setDarkMode] = useState(false);
 
     useEffect(() => {
         document.body.style.backgroundColor = darkMode ? 'black' : 'white';
