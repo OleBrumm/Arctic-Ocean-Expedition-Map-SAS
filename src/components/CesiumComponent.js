@@ -9,6 +9,7 @@ const CesiumComponent = ({ darkMode }) => {
             const script = document.createElement('script');
             script.src = "/js/main.js";
             script.async = true;
+            script.type = "module";
             document.body.appendChild(script);
 
             return () => {
