@@ -236,11 +236,11 @@ Cesium.Ion.defaultAccessToken = 'API-token';
     // Create a legend with a colored box for each path
     function addLegend(vessels) {
         const legendContainer = document.getElementById('legend');
-    
-        // ice
-        legendContainer.appendChild(createIceButton());
 
-        // points
+        // add buttons and slider
+        legendContainer.appendChild(createIceSlider(viewer, currentIceMonth));
+        legendContainer.appendChild(createYearButtons());
+        legendContainer.appendChild(createIceButton());
         legendContainer.appendChild(createPointsButton());
     
         const colors = assignColors(vessels);
