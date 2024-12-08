@@ -1,5 +1,5 @@
 import { drawIce } from './DrawElements.js';
-import { createIceButton, createPointsButton, createYearButtons, createIceSlider, createTooltip } from './InteractiveElements.js';
+import { createIceButton, createPointsButton, createYearButtons, createIceSlider, createTooltip, createShipTitleElement, createListOfCruisesElement } from './LegendElements.js';
 
 // Setting access token for Cesium
 Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MjdlNWQyOC1hNDBlLTRjOWEtOWM3Yy1lM2MzM2U4NjFlYTAiLCJpZCI6MjQwMjA0LCJpYXQiOjE3MjU4OTMyNDN9.3YkZeW4R11qgiZ0gQk7GKt2-0uukvlIES_NNfTOeKZw';
@@ -40,15 +40,15 @@ viewer.homeButton.viewModel.command.beforeExecute.addEventListener(function (com
 const organizedUrl = '/static/data/data.json';
 const iceDataPath = 'static/data/ice_by_month';
 
-// Declaring essential variables for state management
+// Declaring variables for state management
 var legendItemsArray = [];
-var currentIceMonth = 'sept';
-var isIceVisible = true;
 var isPointsVisible = true;
 let ice = null;
+var isIceVisible = true;
+var currentIceMonth = 'sept';
 
 loadData(organizedUrl).then(data => {
-    if (data) {        
+    if (data) {
         initializeObjects(viewer, data);
     } else {
         console.log('No data to display.');
@@ -60,14 +60,14 @@ loadData(organizedUrl).then(data => {
 // Initialize objects in the viewer with data loaded
 function initializeObjects(viewer, shipData) {
     addStuffToViewer(viewer, shipData);
-    createTooltip(viewer);
     addLegend(shipData);
 }
 
 // Additional initializations for the viewer
 function addStuffToViewer(viewer, shipData) {
-    addIce();
     addCruises(shipData);
+    createTooltip(viewer);
+    addIce();
 }
 
 // Handle adding cruises to the viewer
@@ -79,11 +79,13 @@ function addCruises(shipData) {
         Object.keys(cruises).forEach(startDate => {
             const cruise = cruises[startDate];
             const color = colors[shipName];
+
             let legendEntry = legendItemsArray.find(item => item.vessel === shipName && item.cruise === startDate);
             if (!legendEntry) {
                 legendEntry = { vessel: shipName, cruise: startDate, entities: [] };
                 legendItemsArray.push(legendEntry);
             }
+
             addPointsToViewer(viewer, cruise.positions, color, shipName, cruise.contact_person, startDate, legendEntry);
             addLineToPaths(linearPaths, cruise.positions, color, legendEntry);
         });
@@ -219,17 +221,9 @@ function assignColors(cruisePaths) {
     return colors;
 }
 
-// Function to convert color components to RGBA string
-function colorToRgba(color) {
-    const red = Math.round(color.red * 255);
-    const green = Math.round(color.green * 255);
-    const blue = Math.round(color.blue * 255);
-    const alpha = color.alpha;
-    return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
-}
 
 // Function to format dates into a more readable format
-function prettierDates(cruiseKey) {
+export function prettierDates(cruiseKey) {
     const date = new Date(cruiseKey);
     const options = { year: 'numeric', month: 'long' };
     return date.toLocaleDateString('en-US', options);
@@ -238,95 +232,37 @@ function prettierDates(cruiseKey) {
 // ---------- Create Legend ----------
 
 // Create and manage the legend for cruise paths
-function addLegend(vessels) {
-    
+function addLegend(ships) {
+
+    const uiElements = [
+        createIceSlider(viewer, currentIceMonth),
+        createYearButtons(),
+        createIceButton(),
+        createPointsButton()
+    ];
+
     const legendContainer = document.getElementById('legend');
-    legendContainer.appendChild(createIceSlider(viewer, currentIceMonth));
-    legendContainer.appendChild(createYearButtons());
-    legendContainer.appendChild(createIceButton());
-    legendContainer.appendChild(createPointsButton());
-    
-    const colors = assignColors(vessels);
-    Object.keys(vessels).forEach(vesselKey => {
-        const cruises = vessels[vesselKey];
-        const vesselContainer = document.createElement('div');
-        vesselContainer.style.marginBottom = '10px';
-        
-        const vesselHeader = document.createElement('div');
-        vesselHeader.style.cursor = 'pointer';
-        vesselHeader.style.fontWeight = 'bold';
-        vesselHeader.style.marginBottom = '5px';
-        vesselHeader.style.display = 'flex';
-        vesselHeader.style.alignItems = 'center';
-        vesselHeader.style.justifyContent = 'space-between';
-        vesselHeader.style.padding = '5px';
-        
-        const vesselName = document.createElement('span');
-        vesselName.textContent = vesselKey;
-        
-        const colorBox = document.createElement('div');
-        colorBox.style.width = '15px';
-        colorBox.style.height = '15px';
-        colorBox.style.backgroundColor = colorToRgba(colors[vesselKey]) || 'gray';
-        colorBox.style.marginLeft = '10px';
-        colorBox.style.border = '1px solid black';
-        vesselHeader.appendChild(vesselName);
-        vesselHeader.appendChild(colorBox);
-        vesselHeader.addEventListener('click', () => {
-            const cruiseList = vesselContainer.querySelector('.cruise-list');
+    const colors = assignColors(ships);
+    uiElements.forEach(element => legendContainer.appendChild(element));
+
+    // Create a container for each ship
+    Object.keys(ships).forEach(shipName => {
+        const shipContainer = document.createElement('div');
+        shipContainer.id = `${shipName}`;
+
+        const color = colors[shipName];
+        const cruises = ships[shipName];
+
+        const header = createShipTitleElement(shipName, color);
+        const cruiseList = createListOfCruisesElement(legendItemsArray, shipName, cruises, color);
+
+        // Toggle display of cruise list on header click
+        header.addEventListener('click', () => {
             cruiseList.style.display = cruiseList.style.display === 'none' ? 'block' : 'none';
         });
-        
-        const cruiseList = document.createElement('div');
-        cruiseList.className = 'cruise-list';
-        cruiseList.style.display = 'none';
-        cruiseList.style.marginLeft = '10px';
-        Object.keys(cruises).forEach(cruiseKey => {
-            const cruise = cruises[cruiseKey];
-            const color = colors[vesselKey];
-            const cruiseItem = createLegendItem(vesselKey, cruiseKey, color);
-            cruiseList.appendChild(cruiseItem);
-        });
-        vesselContainer.appendChild(vesselHeader);
-        vesselContainer.appendChild(cruiseList);
-        legendContainer.appendChild(vesselContainer);
+
+        shipContainer.appendChild(header);
+        shipContainer.appendChild(cruiseList);
+        legendContainer.appendChild(shipContainer);
     });
 }
-
-// Function to create individual legend items for each cruise
-function createLegendItem(vessel, cruise, color) {
-    const legendItem = document.createElement('div');
-    legendItem.style.display = 'flex';
-    legendItem.style.alignItems = 'center';
-    legendItem.style.cursor = 'pointer';
-    legendItem.style.marginBottom = '5px';
-    
-    const colorBox = document.createElement('div');
-    colorBox.style.width = '15px';
-    colorBox.style.height = '15px';
-    colorBox.style.backgroundColor = color.toCssColorString();
-    colorBox.style.marginRight = '5px';
-    colorBox.style.marginLeft = '5px';
-    colorBox.style.borderRadius = '3px';
-    colorBox.style.border = '1px solid #000';
-    
-    const cruiseName = document.createElement('span');
-    cruiseName.textContent = `${prettierDates(cruise)}`;
-    legendItem.appendChild(colorBox);
-    legendItem.appendChild(cruiseName);
-    const legendEntry = legendItemsArray.find(item => item.vessel === vessel && item.cruise === cruise);
-    legendItem.addEventListener('click', () => {
-        if (legendEntry) {
-            const isVisible = legendEntry.entities.some(entity => entity.show);
-            legendEntry.entities.forEach(entity => {
-                entity.show = !isVisible;
-            });
-            legendItem.style.opacity = isVisible ? '0.1' : '1.0';
-        }
-    });
-    if (legendEntry) {
-        legendEntry.legendItem = legendItem;
-    }
-    return legendItem;
-}
-
