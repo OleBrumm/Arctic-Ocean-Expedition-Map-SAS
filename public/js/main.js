@@ -1,7 +1,7 @@
 import { drawIce } from './DrawElements.js';
 import { createIceButton, createPointsButton, createYearButtons, createIceSlider, createTooltip } from './InteractiveElements.js';
 
-Cesium.Ion.defaultAccessToken = 'API-token';
+Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MjdlNWQyOC1hNDBlLTRjOWEtOWM3Yy1lM2MzM2U4NjFlYTAiLCJpZCI6MjQwMjA0LCJpYXQiOjE3MjU4OTMyNDN9.3YkZeW4R11qgiZ0gQk7GKt2-0uukvlIES_NNfTOeKZw';
 
     var viewer = new Cesium.Viewer('cesiumContainer', {
 
@@ -20,13 +20,7 @@ Cesium.Ion.defaultAccessToken = 'API-token';
     `;
     document.head.appendChild(style);
 
-
-
-    var sentinelImagery = new Cesium.IonImageryProvider({ 
-        assetId: 3954  // Sentinel-2 imagery kødder seg ikkje på polene
-    });
-
-    // Imagery provider for Sentinel-2 imagery
+    // Imagery provider
     var sentinelImagery = new Cesium.IonImageryProvider({ assetId: 3954 });
     viewer.imageryLayers.addImageryProvider(sentinelImagery);
 
