@@ -1,5 +1,5 @@
 import { drawIce } from './DrawElements.js';
-import { createIceButton, createPointsButton, createYearButtons, createIceSlider, createTooltip, createShipTitleElement, createListOfCruisesElement } from './LegendElements.js';
+import { createIceButton, createCruiseButton, createYearButtons, createIceSlider, createTooltip, createShipTitleElement, createListOfCruisesElement } from './LegendElements.js';
 
 // Setting access token for Cesium
 Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MjdlNWQyOC1hNDBlLTRjOWEtOWM3Yy1lM2MzM2U4NjFlYTAiLCJpZCI6MjQwMjA0LCJpYXQiOjE3MjU4OTMyNDN9.3YkZeW4R11qgiZ0gQk7GKt2-0uukvlIES_NNfTOeKZw';
@@ -235,10 +235,10 @@ export function prettierDates(cruiseKey) {
 function addLegend(ships) {
 
     const uiElements = [
-        createIceSlider(viewer, currentIceMonth),
-        createYearButtons(),
+        createCruiseButton(),
         createIceButton(),
-        createPointsButton()
+        createYearButtons(),
+        createIceSlider(viewer, currentIceMonth)    
     ];
 
     const legendContainer = document.getElementById('legend');

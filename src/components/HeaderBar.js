@@ -1,6 +1,7 @@
 import React from 'react';
 
-const gray = '#333';
+const darkGray = '#333';
+const lightGray = '#ddd';
 
 const styles = {
   header: darkMode => ({
@@ -11,7 +12,7 @@ const styles = {
     width: '100%',
     backgroundColor: darkMode ? '#222' : '#eee',
     transition: 'background-color 0.3s',
-    color: darkMode ? 'white' : gray,
+    color: darkMode ? 'white' : darkGray,
     position: 'fixed',
     top: 0,
     zIndex: 1000
@@ -21,7 +22,7 @@ const styles = {
     fontWeight: 'bold',
     padding: '10px 20px',
     borderRadius: '30px',
-    backgroundColor: darkMode ? gray : '#ddd',
+    backgroundColor: darkMode ? darkGray : lightGray,
     color: darkMode ? 'white' : 'black',
     border: 'none',
     cursor: 'pointer',
@@ -63,7 +64,7 @@ const styles = {
   }),
   darkModeText: darkMode => ({
     fontSize: '16px',
-    color: darkMode ? 'white' : gray,
+    color: darkMode ? 'white' : darkGray,
     marginRight: '40px',
     position: 'relative',
     top: '-10px'
