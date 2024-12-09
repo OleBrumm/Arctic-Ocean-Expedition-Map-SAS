@@ -2,7 +2,7 @@ import { drawIce } from './DrawElements.js';
 import { createIceButton, createCruiseButton, createYearButtons, createIceSlider, createTooltip, createShipTitleElement, createListOfCruisesElement } from './LegendElements.js';
 
 // Setting access token for Cesium
-Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI3MjdlNWQyOC1hNDBlLTRjOWEtOWM3Yy1lM2MzM2U4NjFlYTAiLCJpZCI6MjQwMjA0LCJpYXQiOjE3MjU4OTMyNDN9.3YkZeW4R11qgiZ0gQk7GKt2-0uukvlIES_NNfTOeKZw';
+Cesium.Ion.defaultAccessToken = 'API-token here';
 
 // Initialize the Cesium viewer with disabled UI components not needed
 var viewer = new Cesium.Viewer('cesiumContainer', {
