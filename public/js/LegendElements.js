@@ -35,24 +35,24 @@ export function createYearButtons() {
 
 export function createIceButton(isIceVisible) {
     const toggleIceButton = document.createElement('button');
-    toggleIceButton.textContent = isIceVisible ? 'Hide Ice' : 'Show Ice';
+    toggleIceButton.textContent = isIceVisible ? 'Show Ice' : 'Hide Ice';
     toggleIceButton.style.cssText = buttonStyle;
     toggleIceButton.addEventListener('click', () => {
         isIceVisible = !isIceVisible;
         toggleIceVisibility(isIceVisible);
-        toggleIceButton.textContent = isIceVisible ? 'Hide Ice' : 'Show Ice';
+        toggleIceButton.textContent = isIceVisible ? 'Show Ice' : 'Hide Ice';
     });
     return toggleIceButton;
 }
 
 export function createCruiseButton(isPointsVisible) {
     const togglePointsButton = document.createElement('button');
-    togglePointsButton.textContent = isPointsVisible ? 'Hide all cruises' : 'Show all cruises';
+    togglePointsButton.textContent = isPointsVisible ? 'Show all cruises' : 'Hide all cruises';
     togglePointsButton.style.cssText = buttonStyle;
     togglePointsButton.addEventListener('click', () => {
         isPointsVisible = !isPointsVisible;
         togglePointsVisibility(isPointsVisible);
-        togglePointsButton.textContent = isPointsVisible ? 'Hide all cruises' : 'Show all cruises';
+        togglePointsButton.textContent = isPointsVisible ? 'Show all cruises' : 'Hide all cruises';
     });
     return togglePointsButton;
 }
