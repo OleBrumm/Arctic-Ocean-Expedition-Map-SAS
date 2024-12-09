@@ -1,4 +1,4 @@
-
+// Draw ice rectangles on viewer
 export function drawIce(viewer, datapoints) {
     const rectangles = [];
 

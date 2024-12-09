@@ -1,4 +1,3 @@
-
 import { toggleYearVisibility, toggleIceVisibility, togglePointsVisibility, refreshIceData, prettierDates } from './main.js';
 
 const buttonStyle = `
@@ -17,7 +16,6 @@ const containerStyle = `
     justify-content: center;
     align-items: center;
 `;
-
 
 export function createYearButtons() {
     const years = ['2020', '2021', '2022'];
@@ -58,8 +56,6 @@ export function createCruiseButton(isPointsVisible) {
     });
     return togglePointsButton;
 }
-
-
 
 export function createIceSlider(viewer, iceMonth) {
     const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sept', 'oct', 'nov', 'dec'];
@@ -107,6 +103,7 @@ export function createShipTitleElement(shipName, color) {
 
     return shipHeader;
 }
+
 
 export function createListOfCruisesElement(items, shipName, cruises, color) {
     const cruiseList = document.createElement('div');
