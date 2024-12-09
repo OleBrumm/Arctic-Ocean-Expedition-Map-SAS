@@ -2,8 +2,8 @@
 
 This project is a website for the visualization of research trips with an interactive map of the Arctic Ocean. The project has been done in collaboration with Synaptic Arctic Survey (SAS). They have data from a number of research vessels that have made various trips around the North Pole. The purpose of this research is to investigate climate change in the Arctic Ocean. The project consists of a frontend (javascript React) and a python backend (dataprep.ipynb and extract_cruise.ipynb).
 
-# Requirements
 
+# Requirements
 
 ### `Node.js`
 
@@ -26,6 +26,13 @@ You can run the website with:
 ```bash
 npm start
 ```
+
+# Directories
+
+- **public/**: This directory hosts the Cesium application. Here is the code for the visualization and SAS data. It also includes all the static files necessary for the Cesium library, such as the HTML entry point and associated assets.
+
+- **src/**: Contains the React components. This directory is primarily focused on enhancing the visual and interactive elements of the website, integrating the Cesium app with React for a better user experience.
+
 
 # Additional information about React
 
