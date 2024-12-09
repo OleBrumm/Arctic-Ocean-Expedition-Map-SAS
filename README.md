@@ -2,14 +2,13 @@
 
 This project is a website for the visualization of research trips with an interactive map of the Arctic Ocean. The project has been done in collaboration with Synaptic Arctic Survey (SAS). They have data from a number of research vessels that have made various trips around the North Pole. The purpose of this research is to investigate climate change in the Arctic Ocean. The project consists of a frontend (javascript React) and a python backend (dataprep.ipynb and extract_cruise.ipynb).
 
-# Setup
+# Requirements
 
-Requirements: Python 3.x
-Necessary packages are installed by running:
 
-```bash
-pip install -r requirements.txt
-```
+### `Node.js`
+
+Needed to run project.
+
 
 # API Token
 
